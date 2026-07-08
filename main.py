@@ -23,7 +23,7 @@ def print_verbose(prompt_args, response):
     print("- - - - - - - -")
 
 def main():
-# get the OpenRouter API key and create an OpenAI object that formats our API calls
+    # get the OpenRouter API key and create an OpenAI object that formats our API calls
     load_dotenv()
     api_key = os.environ.get("OPENROUTER_API_KEY")
     if api_key is None:
@@ -32,7 +32,7 @@ def main():
     client = OpenAI(base_url="https://openrouter.ai/api/v1", api_key=api_key,)
 
 
-# build an argument parser to get a user prompt for the AI agent via the CLI
+    # build an argument parser to get a user prompt for the AI agent via the CLI
     parser = argparse.ArgumentParser(description="AI agent")
     parser.add_argument("cli_user_prompt", type=str, help="User prompt")
     parser.add_argument("--verbose", action="store_true", help="Enable verbose output")
