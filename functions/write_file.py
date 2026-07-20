@@ -1,5 +1,27 @@
 # functions/write_file.py
 
+write_file_schema = {
+    "type": "function",
+    "function": {
+        "name": "write_file",
+        "description": "overwrites contents of file at designated file path with a new set of specified contents",
+        "parameters": {
+            "type": "object",
+            "properties": {
+                "file_path": {
+                    "type": "string",
+                    "description": "A directory path to file (including file name) relative to the working directory",
+                },
+                "content": {
+                    "type": "string",
+                    "description": "new content to overwrite the existing content in the specified file"
+                }
+            },
+            "required": ["file_path", "content"]
+        },
+    },
+}
+
 import os
 
 def write_file(working_directory: str, file_path: str, content: str) -> str:

@@ -2,6 +2,23 @@
 
 import os
 
+get_files_info_schema = {
+    "type": "function",
+    "function": {
+        "name": "get_files_info",
+        "description": "Returns a string that lists files in a specified directory relative to the working directory, providing file size and directory status, giving errors if specified directory does not exist or is not in the working directory",
+        "parameters": {
+            "type": "object",
+            "properties": {
+                "directory": {
+                    "type": "string",
+                    "description": "Directory path to list files from, relative to the working directory (default is the working directory itself)",
+                },
+            },
+        },
+    },
+}
+
 def get_files_info(working_directory:str, target_directory:str=".") -> str:
     try:
         # get absolute path of the working directory

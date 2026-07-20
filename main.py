@@ -1,17 +1,22 @@
 import os
 import argparse
+import json
+from prompts import system_prompt
 from dotenv import load_dotenv
 from openai import OpenAI
+from available_functions import available_functions
 
 # takes an OpenAI object and a list of messages, returns a response from OpenRouter
 def generate_content(client, messages):
     response = client.chat.completions.create(
         model="openrouter/free",
         messages=messages,
+        tools=available_functions
     )
 
     if response.usage is None:
         raise RuntimeError("Failed API request")
+
     return response
 
 # prints verbose metadata about user propmt and response from OpenRouter API call
@@ -42,10 +47,8 @@ def main():
 
     # populates chat history with a starting message entered by user via stdin
     chat=[
-        {
-            "role": "user",
-            "content": args.cli_user_prompt,
-        }
+        {"role": "system", "content": system_prompt},
+        {"role": "user", "content": args.cli_user_prompt}
     ]
 
     response = generate_content(client, chat)
@@ -53,8 +56,16 @@ def main():
     if args.verbose:
         print_verbose(args, response)
 
-    print("Response:")
-    print(response.choices[0].message.content)
+    message = response.choices[0].message
+
+    # either prints a text response from the model, or prints a message showing what function the model is calling with what parameters
+    if message.tool_calls is None:
+        print(f"Response:\n{message.content}")
+    else:
+        for call in message.tool_calls:
+            func_args = json.loads(call.function.arguments or '{}')
+            print(f"Calling function: {call.function.name}({func_args})")
+
     print("- - - - - - - - - - - - - - - -")
 
 if __name__ == "__main__":
