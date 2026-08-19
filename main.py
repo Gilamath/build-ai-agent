@@ -4,7 +4,7 @@ import json
 from prompts import system_prompt
 from dotenv import load_dotenv
 from openai import OpenAI
-from available_functions import available_functions
+from call_function import available_functions
 
 # takes an OpenAI object and a list of messages, returns a response from OpenRouter
 def generate_content(client, messages):
