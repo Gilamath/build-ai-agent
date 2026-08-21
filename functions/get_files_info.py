@@ -19,20 +19,20 @@ get_files_info_schema = {
     },
 }
 
-def get_files_info(working_directory:str, target_directory:str=".") -> str:
+def get_files_info(working_directory:str, directory:str=".") -> str:
     try:
         # get absolute path of the working directory
         working_abs_path = os.path.abspath(working_directory)
 
         # join the relative path of the target_directory with the absolute path of our working directory
-        target_abs_path = os.path.join(working_abs_path, target_directory)
+        target_abs_path = os.path.join(working_abs_path, directory)
 
         # normalize path for target directory and see if it falls within our working directory
         target_abs_path = os.path.normpath(target_abs_path)
         target_abs_path_is_valid = os.path.commonpath([working_abs_path, target_abs_path])==working_abs_path
 
         # create a string containing info about contents in target directory
-        target_directory_name = target_directory
+        target_directory_name = directory
         if target_directory_name == '.':
             target_directory_name = 'current directory'
 
@@ -40,9 +40,9 @@ def get_files_info(working_directory:str, target_directory:str=".") -> str:
 
         # check if target directory path is valid, and if so, print info for files within directory
         if not target_abs_path_is_valid:
-            raise RuntimeError(f'\t Error: Cannot list "{target_directory}" as it is outside the permitted working directory')
+            raise RuntimeError(f'\t Error: Cannot list "{directory}" as it is outside the permitted working directory')
         elif not os.path.isdir(target_abs_path):
-            raise RuntimeError(f'\t Error: "{target_directory}" is not a directory')
+            raise RuntimeError(f'\t Error: "{directory}" is not a directory')
         else:
             for file in os.listdir(target_abs_path):
                 file_at_path = target_abs_path + '/' + file
@@ -52,3 +52,4 @@ def get_files_info(working_directory:str, target_directory:str=".") -> str:
 
     except Exception as error:
         print(f"Error: {error}")
+        return f"Error: {error}"

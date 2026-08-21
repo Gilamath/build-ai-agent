@@ -4,7 +4,7 @@ import json
 from prompts import system_prompt
 from dotenv import load_dotenv
 from openai import OpenAI
-from call_function import available_functions
+from call_function import available_functions, call_function
 
 # takes an OpenAI object and a list of messages, returns a response from OpenRouter
 def generate_content(client, messages):
@@ -43,7 +43,7 @@ def main():
     parser.add_argument("--verbose", action="store_true", help="Enable verbose output")
     args = parser.parse_args()
 
-    print("- - - - - - - - - - - - - - - -")
+    print("- - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -")
 
     # populates chat history with a starting message entered by user via stdin
     chat=[
@@ -51,22 +51,56 @@ def main():
         {"role": "user", "content": args.cli_user_prompt}
     ]
 
-    response = generate_content(client, chat)
+    # calls the model a maximum number of times (set by max_iterations), creating an agentic feedback loop
+    max_iterations = 20
+    for x in range(max_iterations + 1):
+        print("- - - - - - - - - - - - - - - -")
 
-    if args.verbose:
-        print_verbose(args, response)
+        response = generate_content(client, chat)
 
-    message = response.choices[0].message
+        if args.verbose:
+            verbose = True
+            print_verbose(args, response)
+        else:
+            verbose = False
 
-    # either prints a text response from the model, or prints a message showing what function the model is calling with what parameters
-    if message.tool_calls is None:
-        print(f"Response:\n{message.content}")
-    else:
-        for call in message.tool_calls:
-            func_args = json.loads(call.function.arguments or '{}')
-            print(f"Calling function: {call.function.name}({func_args})")
+        # builds a chat log for everything the assistant says
+        message = response.choices[0].message
+        chat.append(message)
 
-    print("- - - - - - - - - - - - - - - -")
+        # either returns a text response from the model and adds it to the chat log,
+        # or prints a message showing what function the model is calling with what parameters
+
+        # prints assistant message if assistant makes no tool call, and breaks the loop
+        if message.tool_calls is None:
+            print(f"Response:\n{message.content}")
+            break
+
+        # executes a tool call if the assistant made one
+        else:
+            for call in message.tool_calls:
+                func_args = json.loads(call.function.arguments or '{}')
+                print(f"Calling function: {call.function.name}({func_args})")
+                result = call_function(call, verbose)
+                if not result.get("content"):
+                    raise RuntimeError(f"No content returned for {call.function.name}")
+                if verbose:
+                    print(f"-> {result['content']}")
+
+                # creates a tool message and appends it to the chat log
+                result_message = {
+                    "role": "tool",
+                    "tool_call_id": call.tool.id,
+                    "content": result,
+                }
+                chat.append(result_message)
+
+        if x <= max_iterations:
+            print("Alert: maximum number of agent feedback iterations reached while agent was still requiesting tool calls.")
+            print(f"last tool call: {message.tool_calls[-1]}")
+        print("- - - - - - - - - - - - - - - -")
+
+    print("- - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -")
 
 if __name__ == "__main__":
     main()

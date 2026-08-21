@@ -37,7 +37,7 @@ def write_file(working_directory: str, file_path: str, content: str) -> str:
         elif os.path.isdir(abs_file_path):
             raise RuntimeError(f'Error: Cannot write to "{file_path}" as it is a directory')
         else:
-            abs_file_path_dirs = os.path.dirnames(abs_file_path)
+            abs_file_path_dirs = os.path.dirname(abs_file_path)
             os.makedirs(abs_file_path_dirs, exist_ok=True)
 
             with open(abs_file_path, "w") as file:
