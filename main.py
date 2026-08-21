@@ -1,6 +1,7 @@
 import os
 import argparse
 import json
+import sys
 from prompts import system_prompt
 from dotenv import load_dotenv
 from openai import OpenAI
@@ -19,7 +20,7 @@ def generate_content(client, messages):
 
     return response
 
-# prints verbose metadata about user propmt and response from OpenRouter API call
+# prints verbose metadata about user prompt and response from OpenRouter API call
 def print_verbose(prompt_args, response):
     print("- - - - - - - -")
     print(f"User prompt: {prompt_args.cli_user_prompt}")
@@ -53,6 +54,8 @@ def main():
 
     # calls the model a maximum number of times (set by max_iterations), creating an agentic feedback loop
     max_iterations = 20
+    agent_request_complete = False
+
     for x in range(max_iterations + 1):
         print("- - - - - - - - - - - - - - - -")
 
@@ -71,8 +74,11 @@ def main():
         # either returns a text response from the model and adds it to the chat log,
         # or prints a message showing what function the model is calling with what parameters
 
-        # prints assistant message if assistant makes no tool call, and breaks the loop
+        # if agent isn't asking for any more tool calls:
+        # - marks the agent request as complete
+        # - breaks the loop
         if message.tool_calls is None:
+            agent_request_complete = True
             print(f"Response:\n{message.content}")
             break
 
@@ -90,15 +96,19 @@ def main():
                 # creates a tool message and appends it to the chat log
                 result_message = {
                     "role": "tool",
-                    "tool_call_id": call.tool.id,
-                    "content": result,
+                    "tool_call_id": call.id,
+                    "content": result["content"],
                 }
                 chat.append(result_message)
 
-        if x <= max_iterations:
-            print("Alert: maximum number of agent feedback iterations reached while agent was still requiesting tool calls.")
-            print(f"last tool call: {message.tool_calls[-1]}")
         print("- - - - - - - - - - - - - - - -")
+
+    # if the loop ends and the agent request is not marked as complete, alerts the user
+    if not agent_request_complete:
+        print("Alert: maximum number of agent feedback iterations reached while agent was still requiesting tool calls.")
+        print(f"last tool call: {message.tool_calls[-1]}")
+        print("exiting program...")
+        sys.exit(1)
 
     print("- - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -")
 
